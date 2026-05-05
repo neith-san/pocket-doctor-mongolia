@@ -14,24 +14,6 @@ AI-аар хөтлөгдсөн Монгол хэлтэй **анхны тусла
 - **Education** — 116 бэлэн жишээ нөхцөл (түлэгдэлт, цус алдалт, чангалуур г.м.) бүрд зориулсан зураг, заавар.
 - **AR overlay** — Үүсгэсэн инфографикыг бодит орчинд бэхэлж, хоёр гарыг чөлөөтэй ашиглан өвчтөнтэй ажиллах боломж.
 
-## Системийн архитектур
-
-```
-Flutter App (Android/iOS)
-   │
-   ├─ /scan   → видео + аудио → STT → VLM → RAG → LLM → TTS + зураг
-   ├─ /cpr    → зураг → Pose VLM → засах зөвлөгөөтэй бол TTS
-   └─ /chat   → текст/зураг → VLM → хариу
-              │
-              ▼
-     FastAPI Backend (munkhaid.duckdns.org)
-```
-
-- **Backend:** FastAPI + Chimege STT/TTS + Gemini 2.5 Flash (OpenRouter дамжуулан)
-- **Frontend:** Flutter (Android: ARCore/EasyAR, iOS: ARKit), MediaPipe pose estimation
-- **Контент:** 116 анхны тусламжийн нөхцөл, өмнө боловсруулсан зураг + Монгол/Англи текст
-
-Дэлгэрэнгүйг [CLAUDE.md](CLAUDE.md), [GOAL.md](GOAL.md), [SOP_MUNKHAID.md](SOP_MUNKHAID.md), [ERD.md](ERD.md) файлуудаас үзнэ үү.
 
 ---
 
@@ -62,93 +44,12 @@ Android-ийн анхдагч тохиргоогоор Google Play-ээс гад
 
 - 📷 **Камер** — Scan, CPR, AR функцэд шаардлагатай
 - 🎤 **Микрофон** — Scan-ийн дуу бичих хэсэгт
-- 📍 **Байршил** (заавал биш) — Ойролцоох эмнэлэг харуулах функцэд
 
-### 5. Бүртгүүлэх ба токен идэвхжүүлэх
-
-1. Аппыг нээгээд бүртгэл үүсгэнэ (имэйл + нууц үг).
-2. App нь автоматаар таны төхөөрөмжид зориулсан **token** үүсгэнэ.
-3. Backend дээр AI функц ашиглахын тулд тухайн token-ыг **админ** идэвхжүүлэх шаардлагатай. Идэвхжүүлэх хүсэлтийг [admin@munkhaid.mn](mailto:admin@munkhaid.mn) рүү (эсвэл repo-ийн issue хэсэгт) илгээнэ үү.
-
----
 
 ## iOS-ийн хувьд
 
-iOS дээр Apple Developer бүртгэлгүйгээр TestFlight/App Store-оор тарааж болдоггүй тул одоогоор iOS suuлгац олгогдоогүй. Source-оос өөрөө build хийх боломжтой:
+iOS дээр Apple Developer бүртгэлгүйгээр TestFlight/App Store-оор тарааж болдоггүй тул одоогоор iOS суулгац олгогдоогүй. 
 
-```bash
-cd workspace/frontend/flutter_app
-flutter pub get
-flutter build ios --release
-# Дараа нь Xcode-оор device дээр deploy
-```
-
----
-
-## Source-оос build хийх
-
-### Шаардлага
-
-- Flutter SDK ≥ 3.0
-- Android Studio + Android SDK (API 24+)
-- JDK 17
-
-### Build алхмууд
-
-```bash
-git clone <this-repo-url> munkhaid
-cd munkhaid/workspace/frontend/flutter_app
-flutter pub get
-flutter build apk --release
-```
-
-Үүссэн файл: [workspace/frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk](workspace/frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk)
-
-### Backend URL-г өөрчлөх
-
-Анхдагчаар app нь `https://munkhaid.duckdns.org`-той холбогдоно. Build хийхдээ өөр URL зааж өгөх:
-
-```bash
-flutter build apk --release \
-  --dart-define=BACKEND_BASE_URL=http://10.0.2.2:8000
-```
-
-Эсвэл аппын **Profile → Backend URL** цэснээс ажиллах үед солих боломжтой ([SharedPreferences-д хадгалагдана](workspace/frontend/flutter_app/lib/core/config/backend_config.dart)).
-
----
-
-## Backend ажиллуулах (хувийн server-т)
-
-```bash
-pip install -r backend/requirements.txt   # ffmpeg PATH дээр байх ёстой
-cp backend/.env.example backend/.env       # ADMIN_PASSWORD-аа бөглөнө
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-Эсвэл Docker:
-
-```bash
-docker build -f backend/Dockerfile -t munkhaid-backend .
-docker run -d --restart=always --env-file backend/.env \
-  -v $(pwd)/backend/data:/app/backend/data -p 8000:8000 \
-  --name munkhaid-api munkhaid-backend
-```
-
-Шаардагдах environment хувьсагчдын жагсаалтыг [CLAUDE.md](CLAUDE.md#environment-variables)-аас үзнэ үү.
-
----
-
-## APK файлын байршил
-
-Локал build-ийн дараа APK дараах замд үүснэ:
-
-```
-workspace/frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk
-```
-
-GitHub Releases-т байршуулах үед `app-release.apk` нэрээр байршуулахыг зөвлөж байна.
-
----
 
 ## Лиценз ба анхааруулга
 
@@ -158,4 +59,4 @@ GitHub Releases-т байршуулах үед `app-release.apk` нэрээр б
 - AI-ийн хариу буруу эсвэл бүрэн бус байж болно.
 - Ноцтой тохиолдолд **103** (яаралтай тусламж) руу залгаарай.
 
-Хувь нэмэр оруулах, алдаа мэдээлэх — Issues / Pull Requests тавтай морилно уу.
+Хувь нэмэр оруулах, алдаа мэдээлэх — Issues / Pull Requests ашиглаарай.
